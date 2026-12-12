@@ -1,4 +1,5 @@
 from turtle import *
+from rules import Game, in_check
 
 def create_board():
     title("Python Chess")
@@ -40,23 +41,113 @@ def create_board():
                 square("blue", square_size)
 
 
-def get_location(x, y):
-    start_x = -320
-    start_y = 320
-    square_size = 80
+START_X = -320
+START_Y = 320
+SQUARE_SIZE = 80
 
-    col = ord(x.lower()) - ord("a")  # "a" -> 0 ... "h" -> 7
-    row = 8 - y                      # rank 8 is the top row, rank 1 the bottom
+# (col, row) -> piece turtle, with (0, 0) being a8
+occupied = {}
+game = Game()
+status_writer = None
 
-    screen_x = start_x + col * square_size + square_size / 2
-    screen_y = start_y - row * square_size - square_size / 2
+
+def show_status(message=None):
+    global status_writer
+    if status_writer is None:
+        status_writer = Turtle(visible=False)
+        status_writer.penup()
+        status_writer.goto(0, START_Y + 20)
+
+    if message is None:
+        player = "White" if game.turn == "w" else "Black"
+        message = f"{player} to move"
+        if in_check(game.board, game.turn):
+            message += " - Check!"
+
+    status_writer.clear()
+    status_writer.write(message, align="center", font=("Arial", 28, "bold"))
+
+
+def square_center(col, row):
+    screen_x = START_X + col * SQUARE_SIZE + SQUARE_SIZE / 2
+    screen_y = START_Y - row * SQUARE_SIZE - SQUARE_SIZE / 2
     return screen_x, screen_y
 
+
+def square_at(screen_x, screen_y):
+    col = int((screen_x - START_X) // SQUARE_SIZE)
+    row = int((START_Y - screen_y) // SQUARE_SIZE)
+    if 0 <= col < 8 and 0 <= row < 8:
+        return col, row
+    return None
+
+
+def get_location(x, y):
+    col = ord(x.lower()) - ord("a")  # "a" -> 0 ... "h" -> 7
+    row = 8 - y                      # rank 8 is the top row, rank 1 the bottom
+    return square_center(col, row)
+
+
 def place_piece(piece, x, y):
-    shape(f"./pieces/{piece}.gif")
-    penup()
-    goto(get_location(x, y))
-    stamp()
+    t = Turtle(shape=f"./pieces/{piece}.gif")
+    t.penup()
+    t.goto(get_location(x, y))
+    t.color_code = piece[0]
+    t.square = square_at(*t.position())
+    occupied[t.square] = t
+    game.board[t.square] = piece
+
+    def on_press(px, py):
+        # Bring the piece above the others so it isn't hidden while dragged
+        Screen().getcanvas().tag_raise(t.turtle._item)
+
+    def on_drag(px, py):
+        # Unbind while moving so queued motion events don't pile up
+        t.ondrag(None)
+        t.goto(px, py)
+        update()
+        t.ondrag(on_drag)
+
+    def on_release(px, py):
+        target = square_at(px, py)
+        if target not in game.legal_moves(t.square):
+            t.goto(square_center(*t.square))
+            update()
+            return
+
+        captured, rook_move, promotion = game.move(t.square, target)
+        if captured is not None:
+            occupied.pop(captured).hideturtle()
+
+        del occupied[t.square]
+        t.square = target
+        occupied[target] = t
+        t.goto(square_center(*target))
+
+        if rook_move is not None:
+            rook = occupied.pop(rook_move[0])
+            rook.square = rook_move[1]
+            occupied[rook.square] = rook
+            rook.goto(square_center(*rook.square))
+
+        if promotion is not None:
+            t.shape(f"./pieces/{promotion}.gif")
+
+        status = game.status()
+        if status == "checkmate":
+            winner = "Black" if game.turn == "w" else "White"
+            title(f"Python Chess - Checkmate, {winner} wins")
+            show_status(f"Checkmate - {winner} wins!")
+        elif status == "stalemate":
+            title("Python Chess - Stalemate")
+            show_status("Stalemate - Draw")
+        else:
+            show_status()
+        update()
+
+    t.onclick(on_press)
+    t.ondrag(on_drag)
+    t.onrelease(on_release)
 
 
 def place_pieces():
@@ -78,5 +169,6 @@ def place_pieces():
         for x, letter in zip("abcdefgh", back_rank):
             place_piece(color + letter, x, back_rank_y)
 
+    show_status()
     update()
     done()
