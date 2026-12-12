@@ -1,5 +1,8 @@
 from turtle import *
 from rules import Game, in_check
+from ai import random_move
+
+AI_COLOR = "b"
 
 def create_board():
     title("Python Chess")
@@ -115,39 +118,53 @@ def place_piece(piece, x, y):
             update()
             return
 
-        captured, rook_move, promotion = game.move(t.square, target)
-        if captured is not None:
-            occupied.pop(captured).hideturtle()
+        apply_move(t.square, target)
 
-        del occupied[t.square]
-        t.square = target
-        occupied[target] = t
-        t.goto(square_center(*target))
+    if piece[0] != AI_COLOR:
+        t.onclick(on_press)
+        t.ondrag(on_drag)
+        t.onrelease(on_release)
 
-        if rook_move is not None:
-            rook = occupied.pop(rook_move[0])
-            rook.square = rook_move[1]
-            occupied[rook.square] = rook
-            rook.goto(square_center(*rook.square))
 
-        if promotion is not None:
-            t.shape(f"./pieces/{promotion}.gif")
+def apply_move(frm, to):
+    t = occupied[frm]
+    captured, rook_move, promotion = game.move(frm, to)
+    if captured is not None:
+        occupied.pop(captured).hideturtle()
 
-        status = game.status()
-        if status == "checkmate":
-            winner = "Black" if game.turn == "w" else "White"
-            title(f"Python Chess - Checkmate, {winner} wins")
-            show_status(f"Checkmate - {winner} wins!")
-        elif status == "stalemate":
-            title("Python Chess - Stalemate")
-            show_status("Stalemate - Draw")
-        else:
-            show_status()
-        update()
+    del occupied[frm]
+    t.square = to
+    occupied[to] = t
+    t.goto(square_center(*to))
 
-    t.onclick(on_press)
-    t.ondrag(on_drag)
-    t.onrelease(on_release)
+    if rook_move is not None:
+        rook = occupied.pop(rook_move[0])
+        rook.square = rook_move[1]
+        occupied[rook.square] = rook
+        rook.goto(square_center(*rook.square))
+
+    if promotion is not None:
+        t.shape(f"./pieces/{promotion}.gif")
+
+    status = game.status()
+    if status == "checkmate":
+        winner = "Black" if game.turn == "w" else "White"
+        title(f"Python Chess - Checkmate, {winner} wins")
+        show_status(f"Checkmate - {winner} wins!")
+    elif status == "stalemate":
+        title("Python Chess - Stalemate")
+        show_status("Stalemate - Draw")
+    else:
+        show_status()
+        if game.turn == AI_COLOR:
+            Screen().ontimer(ai_turn, 500)
+    update()
+
+
+def ai_turn():
+    move = random_move(game)
+    if move is not None:
+        apply_move(*move)
 
 
 def place_pieces():
