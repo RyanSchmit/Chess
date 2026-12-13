@@ -188,4 +188,3 @@ def place_pieces():
 
     show_status()
     update()
-    done()
