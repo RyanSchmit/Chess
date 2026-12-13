@@ -73,6 +73,20 @@ class Game:
         self.castling = {"wK", "wQ", "bK", "bQ"}
         self.en_passant = None  # square a pawn skipped over on the last move
 
+    def copy(self):
+        g = Game()
+        g.board = dict(self.board)
+        g.turn = self.turn
+        g.castling = set(self.castling)
+        g.en_passant = self.en_passant
+        return g
+
+    def all_moves(self):
+        """Every legal (frm, to) move for the side to move."""
+        return [(frm, to)
+                for frm in list(self.board)
+                for to in self.legal_moves(frm)]
+
     def legal_moves(self, square):
         piece = self.board.get(square)
         if piece is None or piece[0] != self.turn:
@@ -120,7 +134,7 @@ class Game:
 
     def status(self):
         """None while the game is on, otherwise "checkmate" or "stalemate"."""
-        if any(self.legal_moves(square) for square in list(self.board)):
+        if self.all_moves():
             return None
         return "checkmate" if in_check(self.board, self.turn) else "stalemate"
 

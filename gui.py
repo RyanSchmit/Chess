@@ -1,9 +1,10 @@
 from turtle import *
 from rules import Game, in_check
-from ai import random_move
+from ai import best_move
 from sounds import play
 
 AI_COLOR = "b"
+AI_LEVEL = 3
 
 def create_board():
     title("Python Chess")
@@ -190,7 +191,9 @@ def apply_move(frm, to):
 
 
 def ai_turn():
-    move = random_move(game)
+    show_status("Black is thinking...")
+    update()
+    move = best_move(game, AI_LEVEL)
     if move is not None:
         apply_move(*move)
 
