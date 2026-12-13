@@ -73,6 +73,7 @@ MATE = 100000
 INF = 10 ** 9
 
 LEVELS = {
+    0: dict(depth=1, blunder=1.0, quiesce=False),   # always random
     1: dict(depth=1, blunder=0.5, quiesce=False),   # often random
     2: dict(depth=1, blunder=0.15, quiesce=False),  # grabs free material
     3: dict(depth=2, blunder=0.05, quiesce=False),
@@ -156,7 +157,7 @@ def negamax(game, depth, alpha, beta, ply, use_quiesce):
 
 
 def best_move(game, level):
-    """Choose a move for the side to move at the given skill level (1-5), or None."""
+    """Choose a move for the side to move at the given skill level (0-5), or None."""
     settings = LEVELS[level]
     moves = game.all_moves()
     if not moves:
