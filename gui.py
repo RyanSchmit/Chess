@@ -1,6 +1,7 @@
 from turtle import *
 from rules import Game, in_check
 from ai import random_move
+from sounds import play
 
 AI_COLOR = "b"
 
@@ -52,6 +53,7 @@ SQUARE_SIZE = 80
 occupied = {}
 game = Game()
 status_writer = None
+highlight_writer = None
 
 
 def show_status(message=None):
@@ -69,6 +71,29 @@ def show_status(message=None):
 
     status_writer.clear()
     status_writer.write(message, align="center", font=("Arial", 28, "bold"))
+
+
+def show_last_move(frm, to):
+    global highlight_writer
+    if highlight_writer is None:
+        highlight_writer = Turtle(visible=False)
+        highlight_writer.penup()
+
+    highlight_writer.clear()
+    for (col, row), color in ((frm, "gold"), (to, "yellow")):
+        highlight_writer.goto(START_X + col * SQUARE_SIZE, START_Y - row * SQUARE_SIZE)
+        highlight_writer.setheading(0)
+        highlight_writer.color(color)
+        highlight_writer.begin_fill()
+        for _ in range(4):
+            highlight_writer.forward(SQUARE_SIZE)
+            highlight_writer.right(90)
+        highlight_writer.end_fill()
+
+    # Fills drawn later sit on top of the canvas, so lift the pieces back above them
+    canvas = Screen().getcanvas()
+    for piece in occupied.values():
+        canvas.tag_raise(piece.turtle._item)
 
 
 def square_center(col, row):
@@ -129,6 +154,7 @@ def place_piece(piece, x, y):
 def apply_move(frm, to):
     t = occupied[frm]
     captured, rook_move, promotion = game.move(frm, to)
+    play("capture" if captured is not None else "move")
     if captured is not None:
         occupied.pop(captured).hideturtle()
 
@@ -145,6 +171,8 @@ def apply_move(frm, to):
 
     if promotion is not None:
         t.shape(f"./pieces/{promotion}.gif")
+
+    show_last_move(frm, to)
 
     status = game.status()
     if status == "checkmate":
